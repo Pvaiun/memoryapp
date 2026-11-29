@@ -88,6 +88,27 @@ describe('cadence & neglect (§3.1, §7.2)', () => {
     expect(isNeglected(weekly, null, '2026-07-01T00:00:00Z', now)).toBe(true);
     expect(isNeglected(weekly, null, '2026-07-18T00:00:00Z', now)).toBe(false);
   });
+  it('a rhythm with no missed turn is never neglected, however long since the tick', () => {
+    // Daily, ticked 8am yesterday (tz 0): at 9pm today the old elapsed rule
+    // (> 1.5 days) said slipping while today's turn was still open.
+    const daily: Cadence = { freq: 'daily', interval: 1 };
+    expect(isNeglected(daily, '2026-07-19T08:00:00Z', '2026-07-01T09:00:00Z', new Date('2026-07-20T21:00:00Z'))).toBe(false);
+    // Mon/Wed/Fri ticked Friday morning: Monday evening the averaged 2.3-day
+    // period had already run out over the weekend gap.
+    const mwf: Cadence = { freq: 'weekly', interval: 1, byWeekday: [1, 3, 5] };
+    expect(isNeglected(mwf, '2026-07-17T08:00:00Z', '2026-07-01T09:00:00Z', new Date('2026-07-20T21:00:00Z'))).toBe(false);
+  });
+  it('a missed turn slips once half a period of grace has passed since it', () => {
+    const daily: Cadence = { freq: 'daily', interval: 1 };
+    // Ticked Saturday, Sunday's turn went by: Monday it has slipped.
+    expect(isNeglected(daily, '2026-07-18T08:00:00Z', '2026-07-01T09:00:00Z', new Date('2026-07-20T10:00:00Z'))).toBe(true);
+    // Weekly Tuesday, ticked on last week's turn: this Tuesday went by.
+    // Friday (3 days) is inside the 3.5-day grace; Saturday is past it.
+    const tue: Cadence = { freq: 'weekly', interval: 1, byWeekday: [2] };
+    const anchor = '2026-07-07T09:00:00Z';
+    expect(isNeglected(tue, '2026-07-14T10:00:00Z', anchor, new Date('2026-07-24T12:00:00Z'))).toBe(false);
+    expect(isNeglected(tue, '2026-07-14T10:00:00Z', anchor, new Date('2026-07-25T12:00:00Z'))).toBe(true);
+  });
   it('3x-a-week style shrinks the effective period', () => {
     const threePerWeek: Cadence = { freq: 'weekly', interval: 1, byWeekday: [1, 3, 5] };
     expect(cadencePeriodMs(threePerWeek)).toBeCloseTo((7 / 3) * 86_400_000);

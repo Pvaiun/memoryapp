@@ -219,7 +219,7 @@ export function cadenceStanding(i: CadenceItem, now: Date, tzOffsetMinutes: numb
   //
   // So: past the grace it is a nudge and reads overdue; inside it the rhythm
   // is merely upcoming, carrying the unmet turn as context, not as a charge.
-  if (unmet && isNeglected(i.cadence, i.lastCompletedAt ?? null, i.createdAt ?? anchor, now)) {
+  if (unmet && isNeglected(i.cadence, i.lastCompletedAt ?? null, anchor, now, tzOffsetMinutes)) {
     return { kind: 'overdue', at: unmet.at, days: unmet.days };
   }
   // Today's turn already done releases the rhythm until tomorrow, so the

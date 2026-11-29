@@ -91,7 +91,7 @@ export function toItemView(item: Item, now: Date, tzOffsetMinutes = 0): ItemView
     flavour: deriveFlavour(item),
     effectivePriority: effectivePriority(item, now),
     neglected: item.type === 'DO' && item.status === 'active'
-      ? isNeglected(item.cadence, item.lastCompletedAt, item.createdAt, now)
+      ? isNeglected(item.cadence, item.lastCompletedAt, item.eventAt ?? item.createdAt, now, tzOffsetMinutes)
       : false,
     doneToday: item.type === 'DO' && completedWithinSleepDay(item.lastCompletedAt, now, tzOffsetMinutes),
   };

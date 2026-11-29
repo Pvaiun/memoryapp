@@ -631,19 +631,20 @@ describe('brainItemLine — compact Brain input (absence = default)', () => {
   });
 
   it('a turn that went by inside the grace reads unmet=, never overdue', () => {
-    // Same rhythm, same Saturday, never completed: Tuesday's turn passed. The
-    // rhythm is time-gated — nothing is asked until Tuesday — so the line says
-    // when it comes round and states the unmet turn as context. It must still
-    // be separable from the kept case above (which carries next=+3d alone), or
-    // the Brain goes back to date-mathing the weekday name.
+    // Same rhythm, never completed, on the Friday: Tuesday's turn passed
+    // three days ago, inside the weekly rhythm's 3.5-day grace. The rhythm is
+    // time-gated — nothing is asked until Tuesday — so the line says when it
+    // comes round and states the unmet turn as context. It must still be
+    // separable from a kept rhythm (next= alone), or the Brain goes back to
+    // date-mathing the weekday name.
     const weeklyTue = { freq: 'weekly', interval: 1, byWeekday: [2], atTime: '21:30' } as Cadence;
     const line = brainItemLine(
       { ...baseView, cadence: weeklyTue, createdAt: '2026-07-20T04:00:00Z' } as ItemView,
-      new Date('2026-07-25T16:00:00Z'),
+      new Date('2026-07-24T16:00:00Z'),
       -240,
     );
-    expect(line).toContain('next=+3d');
-    expect(line).toContain('unmet=4d');
+    expect(line).toContain('next=+4d');
+    expect(line).toContain('unmet=3d');
     expect(line).not.toContain('overdue');
     expect(line).not.toContain('missed=');
   });

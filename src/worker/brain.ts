@@ -87,25 +87,44 @@ export async function getMap(env: Env, day: string): Promise<MapPayload> {
   // lists filter on views below) and keeps it out of Captured Today. Unlike a
   // same-day exit, which stays greyed in place, hiding is the entire point of
   // a snooze.
+  const snoozed = new Set<string>();
   for (const item of items) {
-    if (snoozeActive(item.snoozedUntil, now.getTime(), tz)) continue;
+    if (snoozeActive(item.snoozedUntil, now.getTime(), tz)) {
+      snoozed.add(item.id);
+      continue;
+    }
     views[item.id] = toItemView(item, now, tz);
   }
 
   const bubbles: Bubble[] = bubbleRows.results
-    .map((b) => ({
-      id: b.id,
-      day: b.day,
-      name: b.name,
-      kind: b.kind as Bubble['kind'],
-      prominence: b.prominence,
-      reason: b.reason,
-      sentence: b.sentence ?? '',
-      firstStep: b.first_step ?? null,
+    .map((b) => {
+      const all = members.get(b.id) ?? [];
       // Completing an item updates the map in place (grey/remove, §9.1) —
       // completed members stay listed; the client renders them greyed.
-      itemIds: (members.get(b.id) ?? []).filter((id) => views[id]),
-    }))
+      const itemIds = all.filter((id) => views[id]);
+      // The card's prose was written this morning, naming every member. A
+      // member snoozed since still sat in that sentence — its chip degraded
+      // to bold and the parked thing stayed on the card all day ("wash Yugi's
+      // bed" after tapping Snooze). Dropping it from itemIds alone can't
+      // unsay it, so a card that lost a member to a snooze is re-said
+      // mechanically from what's left; tomorrow's rebuild writes it afresh.
+      const lostToSnooze = itemIds.length > 0 && all.some((id) => snoozed.has(id));
+      const sentence = lostToSnooze
+        ? composeSentence(itemIds.map((id) => views[id]), now, tz)
+        : (b.sentence ?? '');
+      return {
+        id: b.id,
+        day: b.day,
+        name: b.name,
+        kind: b.kind as Bubble['kind'],
+        prominence: b.prominence,
+        reason: lostToSnooze ? stripSentence(sentence) : b.reason,
+        sentence,
+        // The invitation was written for the old membership, too.
+        firstStep: lostToSnooze ? null : (b.first_step ?? null),
+        itemIds,
+      };
+    })
     // A bubble can lose every member mid-day (its lone item snoozed or
     // deleted) — an empty shell has nothing to say, so it leaves the map.
     .filter((b) => b.itemIds.length > 0);
@@ -234,15 +253,22 @@ export async function rebuildMap(
     if (prevDay) {
       const rows = await db
         .prepare(
-          `SELECT b.name, i.title FROM bubbles b
+          `SELECT b.name, i.id, i.title FROM bubbles b
            JOIN bubble_items bi ON bi.bubble_id = b.id
            JOIN items i ON i.id = bi.item_id
            WHERE b.day = ?`,
         )
         .bind(prevDay.day)
-        .all<{ name: string; title: string }>();
+        .all<{ name: string; id: string; title: string }>();
+      // Only titles still in today's candidate set. Yesterday's groupings
+      // listed every member — including things snoozed, done or dismissed
+      // since — and the Brain, reading "reuse if apt", wrote a snoozed item
+      // straight back into today's prose. The candidate gate above is the
+      // one door onto the map; history must not be a side entrance.
+      const candidateIds = new Set(items.map((i) => i.id));
       const byName = new Map<string, string[]>();
       for (const r of rows.results) {
+        if (!candidateIds.has(r.id)) continue;
         const list = byName.get(r.name) ?? [];
         list.push(r.title);
         byName.set(r.name, list);

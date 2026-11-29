@@ -46,16 +46,46 @@ export function cadenceGridGapMs(cadence: Cadence): number {
 
 // Neglect (§7.2): computed, never logged. A missed occurrence resurfaces the
 // item; it does not fail it. Grace of half a period avoids nagging at the edge.
+//
+// Counted on the rhythm's own grid, in sleep days — never as raw elapsed time
+// since the last tick. The elapsed-time rule (now − lastCompleted > 1.5 ×
+// period) flagged rhythms that had missed nothing: a daily chore ticked at
+// 8am yesterday read "slipping" by 8pm today with today's turn still open, a
+// Mon/Wed/Fri chore ticked Friday slipped on Monday evening (the average
+// 2.3-day period is shorter than the weekend gap).
+//
+// So: a rhythm is neglected only once a turn has actually gone by unticked —
+// the first turn after the last tick's sleep day (or from the anchor, when it
+// was never ticked), before today; today's own turn is never a miss while
+// its day runs — AND half a period of grace has passed since that turn.
+// `anchorIso` is the grid's anchor (eventAt ?? createdAt), the same one
+// cadenceStanding and missedTurns walk, so the chip, the overdue standing and
+// missed= can never disagree.
 export function isNeglected(
   cadence: Cadence | null,
   lastCompletedAt: string | null,
-  createdAt: string,
+  anchorIso: string,
   now: Date,
+  tzOffsetMinutes = 0,
 ): boolean {
   if (!cadence) return false;
-  const anchor = lastCompletedAt ?? createdAt;
-  const elapsed = now.getTime() - new Date(anchor).getTime();
-  return elapsed > cadencePeriodMs(cadence) * 1.5;
+  const dayStart = (idx: number) => idx * DAY_MS + (EARLY_MORNING_CUTOFF_MINUTES - tzOffsetMinutes) * 60_000;
+  const today = sleepDayOf(now.getTime(), tzOffsetMinutes);
+  const todayStart = dayStart(today);
+  // A turn is met by a tick on its sleep day or any later one
+  // (completedForOccurrence), so the first turn that can be unmet falls on
+  // the sleep day after the tick's.
+  const afterTick = lastCompletedAt
+    ? dayStart(sleepDayOf(new Date(lastCompletedAt).getTime(), tzOffsetMinutes) + 1)
+    : -Infinity;
+  const from = Math.max(afterTick, new Date(anchorIso).getTime());
+  if (from >= todayStart) return false;
+  const firstUnmet = cadence.atTime
+    ? nextAtTimeOccurrence(cadence, anchorIso, new Date(from), tzOffsetMinutes)
+    : nextOccurrence(cadence, anchorIso, new Date(from));
+  if (firstUnmet.getTime() >= todayStart) return false;
+  const graceDays = Math.max(1, Math.ceil(cadencePeriodMs(cadence) / DAY_MS / 2));
+  return today - sleepDayOf(firstUnmet.getTime(), tzOffsetMinutes) >= graceDays;
 }
 
 // "Done for today" (§7.2): completed within the user-local SLEEP-CYCLE day —
