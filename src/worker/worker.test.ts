@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { computeDueAlerts } from './push';
+import { dateSpecial, FINALE, INDEX_SPECIALS, PLAIN_QUIP, poolLinesUsed, QUIPS, quipFor, RUN_LENGTH } from './quips';
 import {
   aliasItems,
   brainItemLine,
@@ -41,15 +42,23 @@ describe('Layer-1 punctual push (§11.4)', () => {
 
   it('a morning nudge to check the map fires once at 9am local, every day', () => {
     // Even with nothing on the map — the nudge is about opening the app.
-    const nudge = computeDueAlerts([], new Date('2026-07-20T09:02:00Z'));
+    const nudge = computeDueAlerts([], new Date('2026-07-14T09:02:00Z'));
     expect(nudge).toHaveLength(1);
-    expect(nudge[0].body).toBe('Check your map for the day');
-    expect(nudge[0].occurrenceKey).toMatch(/^morning-nudge:/);
+    expect(nudge[0].title).toBe('Day 1');
+    expect(nudge[0].body).toBe(INDEX_SPECIALS[0]);
+    expect(nudge[0].occurrenceKey).toMatch(/^morning-quip:\d+$/);
     expect(computeDueAlerts([], new Date('2026-07-20T08:58:00Z'))).toHaveLength(0);
     expect(computeDueAlerts([], new Date('2026-07-20T09:11:00Z'))).toHaveLength(0);
     // Follows the user's timezone: 9am at UTC-5 is 14:00Z.
     expect(computeDueAlerts([], new Date('2026-07-20T14:03:00Z'), -300)).toHaveLength(1);
     expect(computeDueAlerts([], new Date('2026-07-20T09:03:00Z'), -300)).toHaveLength(0);
+  });
+
+  it('the nudge counts days from the first send', () => {
+    const day = (iso: string) => Math.floor(Date.parse(iso) / 86_400_000);
+    const start = day('2026-12-17T00:00:00Z');
+    const nudge = computeDueAlerts([], new Date('2026-12-19T09:02:00Z'), 0, start);
+    expect(nudge[0].title).toBe('Day 3');
   });
 
   it('an all-day deadline never takes the punctual path', () => {
@@ -1238,5 +1247,54 @@ describe('search semantic cutoff (§6)', () => {
   it('a gibberish query matches nothing under either backend', () => {
     expect(semanticCut([0.05, 0.1, 0.02], trigramEmbed('xqzzt vprw').length)).toBeGreaterThan(0.1);
     expect(semanticCut([0.4, 0.5], BGE_DIMS)).toBeGreaterThan(0.5);
+  });
+});
+
+describe('Morning quips', () => {
+  const day = (iso: string) => Math.floor(Date.parse(iso + 'T00:00:00Z') / 86_400_000);
+
+  it('every line is unique, across the pool, the specials and the finale', () => {
+    const specials = [];
+    for (let d = day('2027-01-01'); d < day('2029-01-01'); d++) {
+      const s = dateSpecial(d);
+      if (s) specials.push(s);
+    }
+    const all = [...QUIPS, ...new Set(specials), ...Object.values(INDEX_SPECIALS), FINALE];
+    expect(new Set(all).size).toBe(all.length);
+  });
+
+  it('the pool never runs out inside a run, whatever day it starts', () => {
+    let worst = 0;
+    for (let d = day('2026-01-01'); d < day('2036-01-01'); d++) worst = Math.max(worst, poolLinesUsed(d));
+    expect(worst).toBeLessThanOrEqual(QUIPS.length);
+  });
+
+  it('a run shows 365 different lines, then the finale, then the plain reminder', () => {
+    const start = day('2026-12-17');
+    const bodies = Array.from({ length: RUN_LENGTH }, (_, i) => quipFor(start + i, start).body);
+    expect(new Set(bodies).size).toBe(RUN_LENGTH);
+    expect(quipFor(start + RUN_LENGTH, start)).toEqual({ title: 'Day 366', body: FINALE });
+    expect(quipFor(start + RUN_LENGTH + 1, start)).toEqual(PLAIN_QUIP);
+  });
+
+  it("the user's own examples aren't the first ones out", () => {
+    const start = day('2026-12-17');
+    const first = Array.from({ length: 20 }, (_, i) => quipFor(start + i, start).body);
+    expect(first).not.toContain('Yo, my dude, check your map.');
+    expect(first).not.toContain('New map just dropped.');
+  });
+
+  it('birthdays and holidays land on their dates', () => {
+    const start = day('2026-12-17');
+    expect(quipFor(day('2027-01-13'), start).body).toMatch(/PARTNER'S BIRTHDAY/);
+    expect(quipFor(day('2027-01-06'), start).body).toMatch(/brother's birthday/);
+    expect(quipFor(day('2027-10-01'), start).body).toMatch(/HAPPY BIRTHDAY! 35 years/);
+    expect(quipFor(day('2026-12-25'), start).body).toMatch(/Merry Christmas/);
+    expect(quipFor(day('2027-07-01'), start).body).toMatch(/Canada Day/);
+    expect(quipFor(day('2027-10-11'), start).body).toMatch(/Thanksgiving/); // 2nd Monday
+    expect(quipFor(day('2027-03-28'), start).body).toMatch(/Happy Easter/);
+    expect(quipFor(day('2027-03-26'), start).body).toMatch(/Good Friday/);
+    expect(quipFor(day('2027-05-24'), start).body).toMatch(/Victoria Day/);
+    expect(quipFor(day('2027-02-15'), start).body).toMatch(/Family Day/);
   });
 });
