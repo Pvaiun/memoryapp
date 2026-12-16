@@ -44,7 +44,7 @@ describe('Layer-1 punctual push (§11.4)', () => {
     // Even with nothing on the map — the nudge is about opening the app.
     const nudge = computeDueAlerts([], new Date('2026-07-14T09:02:00Z'));
     expect(nudge).toHaveLength(1);
-    expect(nudge[0].title).toBe('Day 1');
+    expect(nudge[0].title).toBe('day 1');
     expect(nudge[0].body).toBe(INDEX_SPECIALS[0]);
     expect(nudge[0].occurrenceKey).toMatch(/^morning-quip:\d+$/);
     expect(computeDueAlerts([], new Date('2026-07-20T08:58:00Z'))).toHaveLength(0);
@@ -58,7 +58,7 @@ describe('Layer-1 punctual push (§11.4)', () => {
     const day = (iso: string) => Math.floor(Date.parse(iso) / 86_400_000);
     const start = day('2026-12-17T00:00:00Z');
     const nudge = computeDueAlerts([], new Date('2026-12-19T09:02:00Z'), 0, start);
-    expect(nudge[0].title).toBe('Day 3');
+    expect(nudge[0].title).toBe('day 3');
   });
 
   it('an all-day deadline never takes the punctual path', () => {
@@ -1273,7 +1273,7 @@ describe('Morning quips', () => {
     const start = day('2026-12-17');
     const bodies = Array.from({ length: RUN_LENGTH }, (_, i) => quipFor(start + i, start).body);
     expect(new Set(bodies).size).toBe(RUN_LENGTH);
-    expect(quipFor(start + RUN_LENGTH, start)).toEqual({ title: 'Day 366', body: FINALE });
+    expect(quipFor(start + RUN_LENGTH, start)).toEqual({ title: 'day 366', body: FINALE });
     expect(quipFor(start + RUN_LENGTH + 1, start)).toEqual(PLAIN_QUIP);
   });
 
@@ -1286,15 +1286,19 @@ describe('Morning quips', () => {
 
   it('birthdays and holidays land on their dates', () => {
     const start = day('2026-12-17');
-    expect(quipFor(day('2027-01-13'), start).body).toMatch(/PARTNER'S BIRTHDAY/);
-    expect(quipFor(day('2027-01-06'), start).body).toMatch(/brother's birthday/);
-    expect(quipFor(day('2027-10-01'), start).body).toMatch(/HAPPY BIRTHDAY! 35 years/);
-    expect(quipFor(day('2026-12-25'), start).body).toMatch(/Merry Christmas/);
-    expect(quipFor(day('2027-07-01'), start).body).toMatch(/Canada Day/);
-    expect(quipFor(day('2027-10-11'), start).body).toMatch(/Thanksgiving/); // 2nd Monday
-    expect(quipFor(day('2027-03-28'), start).body).toMatch(/Happy Easter/);
-    expect(quipFor(day('2027-03-26'), start).body).toMatch(/Good Friday/);
-    expect(quipFor(day('2027-05-24'), start).body).toMatch(/Victoria Day/);
-    expect(quipFor(day('2027-02-15'), start).body).toMatch(/Family Day/);
+    const on = (iso: string) => quipFor(day(iso), start).body;
+    expect(on('2027-01-13')).toMatch(/partner's birthday/);
+    expect(on('2027-01-06')).toMatch(/brother's birthday/);
+    expect(on('2027-10-01')).toMatch(/happy birthday 🎂 35/);
+    expect(on('2026-12-25')).toMatch(/merry christmas/);
+    expect(on('2027-07-01')).toMatch(/moving day/);
+    expect(on('2027-06-24')).toMatch(/fête nationale/);
+    expect(on('2027-10-11')).toMatch(/thanksgiving/); // 2nd Monday
+    expect(on('2027-03-28')).toMatch(/happy easter/);
+    expect(on('2027-03-26')).toMatch(/good friday/);
+    expect(on('2027-05-24')).toMatch(/patriotes/); // Victoria Day's date
+    expect(on('2027-02-15')).toMatch(/family day/); // the one Quebec doesn't get
+    expect(on('2027-07-19')).toMatch(/construction holiday/);
+    expect(on('2027-07-20')).toMatch(/^58 years ago/);
   });
 });
