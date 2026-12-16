@@ -44,7 +44,7 @@ describe('Layer-1 punctual push (§11.4)', () => {
     // Even with nothing on the map — the nudge is about opening the app.
     const nudge = computeDueAlerts([], new Date('2026-07-14T09:02:00Z'));
     expect(nudge).toHaveLength(1);
-    expect(nudge[0].title).toBe('Tuesday, July 14');
+    expect(nudge[0].title).toBe('July 14');
     expect(nudge[0].body).toBe(INDEX_SPECIALS[0]);
     expect(nudge[0].occurrenceKey).toMatch(/^morning-quip:\d+$/);
     expect(computeDueAlerts([], new Date('2026-07-20T08:58:00Z'))).toHaveLength(0);
@@ -1275,7 +1275,7 @@ describe('Morning quips', () => {
     expect(new Set(bodies).size).toBe(RUN_LENGTH);
     expect(quipFor(start + RUN_LENGTH, start).body).toBe(FINALE);
     expect(quipFor(start + RUN_LENGTH + 1, start).body).toBe(PLAIN_BODY);
-    expect(quipFor(start + RUN_LENGTH + 1, start).title).toBe('Saturday, December 18');
+    expect(quipFor(start + RUN_LENGTH + 1, start).title).toBe('December 18');
   });
 
   it("the user's own examples aren't the first ones out", () => {
@@ -1286,7 +1286,7 @@ describe('Morning quips', () => {
   });
 
   it('the title is the date', () => {
-    expect(dateTitle(day('2026-12-17'))).toBe('Thursday, December 17');
+    expect(dateTitle(day('2026-12-17'))).toBe('December 17');
   });
 
   it('birthdays and holidays land on their dates', () => {

@@ -617,13 +617,12 @@ export const QUIPS: string[] = [
 
 // ---------- Picking today's line ----------
 
-const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
-// "Thursday, December 17"
+// "December 17"
 export function dateTitle(day: number): string {
   const c = civil(day);
-  return `${WEEKDAYS[c.dow]}, ${MONTHS[c.m - 1]} ${c.d}`;
+  return `${MONTHS[c.m - 1]} ${c.d}`;
 }
 
 function special(day: number, index: number): string | null {
