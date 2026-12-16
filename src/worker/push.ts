@@ -4,6 +4,7 @@ import type { DatePrecision, Effort } from '../shared/types';
 import type { Env } from './env';
 import { getTzOffset, listItems, logEvent, newId, nowIso } from './db';
 import { sendPush, type PushSubscriptionRecord, type VapidKeys } from './webpush';
+import { quipFor } from './quips';
 
 // Layer-1 punctual push (§11): deterministic throughout — computed from dates +
 // Tier-1, no AI, no map dependency. The reliable floor. Rationed by construction:
@@ -32,6 +33,14 @@ const DEFAULT_EVENT_LEAD_MINUTES = 45; // "just before" (≈30–60 min)
 const DAY_SWEEP_HOUR = 21; // 9pm user-local
 const DAY_SWEEP_WINDOW_MS = 10 * 60_000;
 
+// Morning nudge: a daily "check your map" push at 9am user-local, so opening
+// the app becomes a habit rather than something remembered. Fires every day
+// regardless of what's on the map — the point is the open, not any one item.
+// Well after the 5am rebuild, so the map it points at is already built. The
+// wording is a year of one-off lines (quips.ts), counted from the first send.
+const MORNING_NUDGE_HOUR = 9; // 9am user-local
+const MORNING_NUDGE_WINDOW_MS = 10 * 60_000;
+
 export interface DueAlert {
   itemId: string;
   occurrenceKey: string; // ISO of the occurrence this alert covers (idempotency)
@@ -59,6 +68,8 @@ export function computeDueAlerts(
   }[],
   now: Date,
   tzOffsetMinutes = 0,
+  // Local day the morning-nudge run began (first send), or null if none yet.
+  nudgeStartDay: number | null = null,
 ): DueAlert[] {
   const fmtTime = (d: Date) => {
     const local = new Date(d.getTime() + tzOffsetMinutes * 60_000);
@@ -75,6 +86,8 @@ export function computeDueAlerts(
   const local = new Date(nowMs + tzOffsetMinutes * 60_000);
   const sweepDueMs = (local.getUTCHours() * 60 + local.getUTCMinutes() - DAY_SWEEP_HOUR * 60) * 60_000;
   const inSweepWindow = sweepDueMs >= 0 && sweepDueMs < DAY_SWEEP_WINDOW_MS;
+  const nudgeDueMs = (local.getUTCHours() * 60 + local.getUTCMinutes() - MORNING_NUDGE_HOUR * 60) * 60_000;
+  const inNudgeWindow = nudgeDueMs >= 0 && nudgeDueMs < MORNING_NUDGE_WINDOW_MS;
   const openAllDay: string[] = [];
 
   for (const item of items) {
@@ -192,7 +205,37 @@ export function computeDueAlerts(
       body: openAllDay.length === 1 ? 'Still open today' : openAllDay.slice(0, 3).join(' · '),
     });
   }
+
+  // The morning nudge — one per day, keyed so the 5-minute ticks inside the
+  // window can't double-send. At 9am the sleep day is the calendar day, so
+  // `today` doubles as the local date the quip schedule is keyed on.
+  if (inNudgeWindow) {
+    const quip = quipFor(today, nudgeStartDay ?? today);
+    alerts.push({
+      itemId: MORNING_NUDGE_ITEM_ID,
+      occurrenceKey: `${MORNING_NUDGE_KEY_PREFIX}${today}`,
+      title: quip.title,
+      body: quip.body,
+    });
+  }
   return alerts;
+}
+
+// Like the sweep, the morning nudge is about the day, not an item.
+// A fresh id for the quip run, so any plain nudges sent before it don't count
+// toward its start day.
+export const MORNING_NUDGE_ITEM_ID = '__morning-quip__';
+const MORNING_NUDGE_KEY_PREFIX = 'morning-quip:';
+
+// The first day a quip went out — day 1 of the run. Null until the first send.
+async function loadNudgeStartDay(db: D1Database): Promise<number | null> {
+  const first = await db
+    .prepare('SELECT occurrence_key FROM sent_alerts WHERE item_id = ? ORDER BY sent_at ASC LIMIT 1')
+    .bind(MORNING_NUDGE_ITEM_ID)
+    .first<{ occurrence_key: string }>();
+  if (!first) return null;
+  const day = Number(first.occurrence_key.slice(MORNING_NUDGE_KEY_PREFIX.length));
+  return Number.isFinite(day) ? day : null;
 }
 
 // The evening sweep is about the day, not one item, so it has no item to
@@ -210,7 +253,7 @@ export async function runPushScan(env: Env): Promise<{ sent: number; skipped: nu
 
   const items = await listItems(db, { statuses: ['active'] });
   const tz = await getTzOffset(db);
-  const due = computeDueAlerts(items, new Date(), tz);
+  const due = computeDueAlerts(items, new Date(), tz, await loadNudgeStartDay(db));
   if (!due.length) return { sent: 0, skipped: 0 };
 
   const vapid: VapidKeys = {
