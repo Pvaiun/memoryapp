@@ -39,6 +39,19 @@ describe('Layer-1 punctual push (§11.4)', () => {
     expect(computeDueAlerts(items, new Date('2026-07-20T15:01:00Z'))).toHaveLength(0);
   });
 
+  it('a morning nudge to check the map fires once at 9am local, every day', () => {
+    // Even with nothing on the map — the nudge is about opening the app.
+    const nudge = computeDueAlerts([], new Date('2026-07-20T09:02:00Z'));
+    expect(nudge).toHaveLength(1);
+    expect(nudge[0].body).toBe('Check your map for the day');
+    expect(nudge[0].occurrenceKey).toMatch(/^morning-nudge:/);
+    expect(computeDueAlerts([], new Date('2026-07-20T08:58:00Z'))).toHaveLength(0);
+    expect(computeDueAlerts([], new Date('2026-07-20T09:11:00Z'))).toHaveLength(0);
+    // Follows the user's timezone: 9am at UTC-5 is 14:00Z.
+    expect(computeDueAlerts([], new Date('2026-07-20T14:03:00Z'), -300)).toHaveLength(1);
+    expect(computeDueAlerts([], new Date('2026-07-20T09:03:00Z'), -300)).toHaveLength(0);
+  });
+
   it('an all-day deadline never takes the punctual path', () => {
     // The regression: a quick date-only task ran its 2h runway back from the
     // noon ANCHOR and pushed "Due soon — 12:00pm" at 10am, naming a time the

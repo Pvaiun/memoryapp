@@ -32,6 +32,13 @@ const DEFAULT_EVENT_LEAD_MINUTES = 45; // "just before" (≈30–60 min)
 const DAY_SWEEP_HOUR = 21; // 9pm user-local
 const DAY_SWEEP_WINDOW_MS = 10 * 60_000;
 
+// Morning nudge: a daily "check your map" push at 9am user-local, so opening
+// the app becomes a habit rather than something remembered. Fires every day
+// regardless of what's on the map — the point is the open, not any one item.
+// Well after the 5am rebuild, so the map it points at is already built.
+const MORNING_NUDGE_HOUR = 9; // 9am user-local
+const MORNING_NUDGE_WINDOW_MS = 10 * 60_000;
+
 export interface DueAlert {
   itemId: string;
   occurrenceKey: string; // ISO of the occurrence this alert covers (idempotency)
@@ -75,6 +82,8 @@ export function computeDueAlerts(
   const local = new Date(nowMs + tzOffsetMinutes * 60_000);
   const sweepDueMs = (local.getUTCHours() * 60 + local.getUTCMinutes() - DAY_SWEEP_HOUR * 60) * 60_000;
   const inSweepWindow = sweepDueMs >= 0 && sweepDueMs < DAY_SWEEP_WINDOW_MS;
+  const nudgeDueMs = (local.getUTCHours() * 60 + local.getUTCMinutes() - MORNING_NUDGE_HOUR * 60) * 60_000;
+  const inNudgeWindow = nudgeDueMs >= 0 && nudgeDueMs < MORNING_NUDGE_WINDOW_MS;
   const openAllDay: string[] = [];
 
   for (const item of items) {
@@ -192,8 +201,22 @@ export function computeDueAlerts(
       body: openAllDay.length === 1 ? 'Still open today' : openAllDay.slice(0, 3).join(' · '),
     });
   }
+
+  // The morning nudge — one per sleep day, keyed so the 5-minute ticks inside
+  // the window can't double-send.
+  if (inNudgeWindow) {
+    alerts.push({
+      itemId: MORNING_NUDGE_ITEM_ID,
+      occurrenceKey: `morning-nudge:${today}`,
+      title: 'Good morning',
+      body: 'Check your map for the day',
+    });
+  }
   return alerts;
 }
+
+// Like the sweep, the morning nudge is about the day, not an item.
+export const MORNING_NUDGE_ITEM_ID = '__morning-nudge__';
 
 // The evening sweep is about the day, not one item, so it has no item to
 // point at. Push delivery treats a non-uuid id as "just open the app".
