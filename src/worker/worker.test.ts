@@ -40,24 +40,32 @@ describe('Layer-1 punctual push (§11.4)', () => {
     expect(computeDueAlerts(items, new Date('2026-07-20T15:01:00Z'))).toHaveLength(0);
   });
 
-  it('a morning nudge to check the map fires once at 9am local, every day', () => {
+  it('a morning nudge to check the map fires once at 8am local, every day', () => {
     // Even with nothing on the map — the nudge is about opening the app.
-    const nudge = computeDueAlerts([], new Date('2026-07-14T09:02:00Z'));
+    const nudge = computeDueAlerts([], new Date('2026-07-14T08:02:00Z'));
     expect(nudge).toHaveLength(1);
     expect(nudge[0].title).toBe('July 14');
     expect(nudge[0].body).toBe(INDEX_SPECIALS[0]);
     expect(nudge[0].occurrenceKey).toMatch(/^morning-quip:\d+$/);
-    expect(computeDueAlerts([], new Date('2026-07-20T08:58:00Z'))).toHaveLength(0);
-    expect(computeDueAlerts([], new Date('2026-07-20T09:11:00Z'))).toHaveLength(0);
-    // Follows the user's timezone: 9am at UTC-5 is 14:00Z.
-    expect(computeDueAlerts([], new Date('2026-07-20T14:03:00Z'), -300)).toHaveLength(1);
-    expect(computeDueAlerts([], new Date('2026-07-20T09:03:00Z'), -300)).toHaveLength(0);
+    // Once the run has started, only the 8:00–8:10 window sends.
+    const started = Math.floor(Date.parse('2026-07-01T00:00:00Z') / 86_400_000);
+    expect(computeDueAlerts([], new Date('2026-07-20T07:58:00Z'), 0, started)).toHaveLength(0);
+    expect(computeDueAlerts([], new Date('2026-07-20T08:11:00Z'), 0, started)).toHaveLength(0);
+    // Follows the user's timezone: 8am at UTC-5 is 13:00Z.
+    expect(computeDueAlerts([], new Date('2026-07-20T13:03:00Z'), -300, started)).toHaveLength(1);
+    expect(computeDueAlerts([], new Date('2026-07-20T08:03:00Z'), -300, started)).toHaveLength(0);
+  });
+
+  it('the very first nudge goes out right away if 8am has already passed', () => {
+    expect(computeDueAlerts([], new Date('2026-07-20T11:30:00Z'), 0, null)).toHaveLength(1);
+    expect(computeDueAlerts([], new Date('2026-07-20T07:30:00Z'), 0, null)).toHaveLength(0); // before 8: wait
+    expect(computeDueAlerts([], new Date('2026-07-20T23:00:00Z'), 0, null)).toHaveLength(0); // too late at night
   });
 
   it('the nudge counts days from the first send', () => {
     const day = (iso: string) => Math.floor(Date.parse(iso) / 86_400_000);
     const start = day('2026-12-17T00:00:00Z');
-    const nudge = computeDueAlerts([], new Date('2026-12-23T09:02:00Z'), 0, start);
+    const nudge = computeDueAlerts([], new Date('2026-12-23T08:02:00Z'), 0, start);
     expect(nudge[0].body).toBe(INDEX_SPECIALS[6]); // day 7: the one-week streak
   });
 

@@ -1,4 +1,4 @@
-// The 9am "check your map" nudge, one new line a day for a year (§11).
+// The 8am "check your map" nudge, one new line a day for a year (§11).
 //
 // The run starts the first morning a quip actually goes out (the push scan
 // passes that day in) and lasts RUN_LENGTH days. The title is just the date.
@@ -9,7 +9,7 @@
 // day says we're out; after that it's the plain reminder.
 //
 // Everything here is a pure function of (today, startDay), so a re-run of the
-// 5-minute scan inside the 9am window always picks the same line.
+// 5-minute scan inside the 8am window always picks the same line.
 
 export interface Quip {
   title: string;
@@ -189,7 +189,7 @@ const DATE_SPECIALS: [(c: Civil) => boolean, (c: Civil) => string][] = [
   ],
   [
     (c) => c.m === 3 && c.d === nthWeekday(c.y, 3, 0, 2),
-    () => "The clocks went forward and stole an hour of your sleep. I didn't. I'm still here at 9. Map's up, groggy",
+    () => "The clocks went forward and stole an hour of your sleep. I didn't. I'm still here at 8. Map's up, groggy",
   ],
   [
     (c) => c.m === 11 && c.d === nthWeekday(c.y, 11, 0, 1),
@@ -291,7 +291,7 @@ export const QUIPS: string[] = [
   "There's a raccoon on your fire escape. He's not doing anything. Just know he's there. Map's up",
   "I just learned wombats poop cubes and I need someone else to carry this with me. Also map's up",
   "It's -24 with the windchill. Stay inside. The map is the outdoors now",
-  '3am you remembered something. 9am you forgot it again. The map remembered both times',
+  '3am you remembered something. 8am you forgot it again. The map remembered both times',
   "Bonjour-hi. Map's ready. Merci-bye",
   'Your partner would call this avoidance. Honestly so would I',
   'Dopamine hit incoming in 3… 2…',
@@ -308,10 +308,10 @@ export const QUIPS: string[] = [
   'Per my last notification 🙂',
   'You are the universe experiencing itself and the universe has a dentist appointment',
   "If you slip on the ice today at least you'll know what you were supposed to do next",
-  'Aura +1000 if you open the map before 9:05',
+  'Aura +1000 if you open the map before 8:05',
   'They found the body.\n\n\nJk they found your map. It was in the app the whole time',
   "Your partner is a clinical psychologist, so I'm legally required to ask: how does it make you feel that you haven't opened your map yet?",
-  "Dear diary, the human still hasn't opened the map. It's 9:01. Thinking about taking up smoking",
+  "Dear diary, the human still hasn't opened the map. It's 8:01. Thinking about taking up smoking",
   "I started seeing a therapist. Not your partner, that'd be weird. Anyway map's up",
   "Igloofest people are just people who refuse to admit it's cold. You can admit it. Stay in. Check the map",
   "The dep's open, the coffee's hot, the map's up. What else do you need",
@@ -364,7 +364,7 @@ export const QUIPS: string[] = [
   'Born too late to explore the Earth, born too early to explore the galaxy, born just in time to explore your map.',
   "It's the first 9-degree day so half the city's in shorts. The map's dressed appropriately",
   "The raccoon figured out the green bin. He's unstoppable now. Honestly inspiring",
-  "My therapist says I have 'boundary issues' because I text you every morning at 9. I said it's literally my job",
+  "My therapist says I have 'boundary issues' because I text you every morning at 8. I said it's literally my job",
   "The cones on your street are multiplying. It's mating season",
   "Your landlord's figuring out how much to raise your rent. You can figure out your day. Map's up",
   "If the map were a person it'd be the friend who remembers everyone's birthday and is a little smug about it",
@@ -395,7 +395,7 @@ export const QUIPS: string[] = [
   "You're not behind. You're on a side quest. The map has the main one",
   "Text your partner 'we need to talk' and then follow up with 'about my map.' I dare you",
   "I'd let your map hit me with a car",
-  'You vs. the version of you who opened the map at 9:00:01. They have abs',
+  'You vs. the version of you who opened the map at 8:00:01. They have abs',
   "There's a place in Ontario called Punkeydoodles Corners and I have nothing to add. Map's up",
   'Friendly reminder 🙂🙂🙂',
   'The map is a bottom. It just lies there waiting for you to make the first move',
@@ -417,7 +417,7 @@ export const QUIPS: string[] = [
   'Zeigarnik effect: unfinished stuff lives in your head rent free. The map evicts it',
   "Pov: you open the map and it's actually chill today. (No guarantees)",
   "I asked the map how it's doing and it said 'ready.' That's all it ever says. Kind of like you before coffee",
-  'Missed connection: you, in bed, swiping me away at 9am. Me, the notification. I felt something. Did you?',
+  'Missed connection: you, in bed, swiping me away at 8am. Me, the notification. I felt something. Did you?',
   "This is your sign. (I'm a notification. I am literally the sign)",
   'Cortisol peaks in the morning anyway. Might as well spend it on the map',
   'The map is ready. The vibes are immaculate. The coffee is your problem',
@@ -444,7 +444,7 @@ export const QUIPS: string[] = [
   "It's 34 with the humidex and your apartment has no AC. The map is the only cool thing in your life right now",
   'Wake and bake?',
   "The raccoon government passed its first law: everyone has to check their map. It's out of my hands",
-  "Jazz Fest is on and someone's playing saxophone outside at 9am. Sorry about the saxophone. Map's up",
+  "Jazz Fest is on and someone's playing saxophone outside at 8am. Sorry about the saxophone. Map's up",
   "Nobody in this city has AC and everyone's on a balcony. You're on your phone. Use it well",
   'Summer in Montreal is three months of making up for nine months of winter. Touch grass. After the map',
   "A goose bit a man in Parc La Fontaine. Unrelated. Map's up",
@@ -465,7 +465,7 @@ export const QUIPS: string[] = [
   "The map is not the territory. But it's a pretty good trailer",
   "If we're in a simulation, the devs gave you a quest log and you keep ignoring it. They can see the telemetry. They're sad",
   "You have the energy of someone who skipped the tutorial. Respect. The map's there if you want it",
-  'Doing my little 9am ritual where I yell into the void that your map is ready',
+  'Doing my little 8am ritual where I yell into the void that your map is ready',
   "Beige flag: opens the map, says 'huh,' closes the map",
   "If a map gets opened and nobody posts about it, did it happen? Yes. Please don't post about it",
   'The map has a 100% day-one retention rate among people who are you',
@@ -485,7 +485,7 @@ export const QUIPS: string[] = [
   "Imagine the Steam reviews for today. 'Mostly positive. Would map again'",
   "If I had a body I'd be standing at the foot of your bed right now. Map's up. Sleep tight",
   'Your map is close friends only today. You made the list',
-  "It's 9am and I'm already emotionally invested in your day",
+  "It's 8am and I'm already emotionally invested in your day",
   'Good news: map\'s ready. Bad news: you have to look at it',
   "The raccoon has left. He took the bagel. He left a note: 'check ur map.' We'll never see him again",
   "Your map has a finsta and it's just pics of your unfinished tasks",
@@ -541,11 +541,11 @@ export const QUIPS: string[] = [
   "The Habs are rebuilding. You're rebuilding. The map's already built. One of three",
   "Your neighbour's been renovating since 2019. Your map gets rebuilt every morning in seconds. Just saying",
   'Service interrompu sur la ligne orange. Service ininterrompu sur ta map',
-  'La Banquise at 3am is a lifestyle. The map at 9am is also a lifestyle',
+  'La Banquise at 3am is a lifestyle. The map at 8am is also a lifestyle',
   "Send your brother a text that just says 'map.' Nothing else. Report back",
   "Tell your partner the map is your emotional support animal and see if they'll sign off on it",
   "The map is cheaper than therapy, and your partner is free therapy. You're so rich",
-  "The map is like therapy except it's free, it's 9am, and it doesn't ask about your dad",
+  "The map is like therapy except it's free, it's 8am, and it doesn't ask about your dad",
   "Hedonic adaptation means you're getting used to these. So I have to get weirder. You've been warned",
   "Hey guys, welcome back to the map. Today we're looking at what you have to do. Let's get into it",
   'Storytime: there once was a map. Nobody looked at it. It became a ghost. The end. Anyway yours is ready',
@@ -555,7 +555,7 @@ export const QUIPS: string[] = [
   "No bit today. You're doing good. Map's up",
   "Genuinely hope today's easy on you. Map's there if you need it",
   "First snow's coming. Everyone's going to act surprised. The map is never surprised",
-  "It's getting dark at 4:30 and your body thinks it's bedtime. It's 9am. Map",
+  "It's getting dark at 4:30 and your body thinks it's bedtime. It's 8am. Map",
   "It's November. The sun's on vacation. The map isn't",
   'Your map is ready to be opened. Gently. Or roughly. No kink shaming here',
   "Your map is basically a Ubisoft tower except you don't have to climb anything. Whole map's revealed. Go look",
@@ -589,7 +589,7 @@ export const QUIPS: string[] = [
   'Everything is content. This notification is content. The map is not content. The map is life',
   "The map is ready. You're ready. I'm ready. Let's go",
   'The robot that builds your map has never seen the sun and it still shows up for you every day. Be like the robot',
-  'Nobody:\nAbsolutely nobody:\nMe at 9am every single day: map',
+  'Nobody:\nAbsolutely nobody:\nMe at 8am every single day: map',
   "It's giving 'knows what they're doing today.' (Pending your tap)",
   "Imagine knowing what you're doing today. Could be you. It's on the map",
   "You've been so consistent with this. I'm kind of emotional. Map's up",
@@ -601,7 +601,7 @@ export const QUIPS: string[] = [
   // spares: only reached if a run has fewer special days than usual
   '🗺️❓',
   "The map is ready and I'm proud of it. It's like my kid. I don't have a kid. I'm a server",
-  'Breaking: the map is still ready. More at 9am tomorrow',
+  'Breaking: the map is still ready. More at 8am tomorrow',
   "There's no wrong way to open the map. There's only not opening it",
   'You, me, the map. Throuple',
   "Screaming crying throwing up (the map's ready)",
