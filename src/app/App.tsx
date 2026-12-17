@@ -541,6 +541,17 @@ export default function App() {
     }
   }, [toast]);
 
+  const testPush = useCallback(async () => {
+    try {
+      const { devices, delivered } = await api.pushTest();
+      if (!devices) toast('No devices have alerts on. Enable alerts first.');
+      else if (!delivered) toast("Sent, but no device accepted it. Try turning alerts off and on.");
+      else toast(`Test sent to ${delivered} device${delivered === 1 ? '' : 's'}. Nothing showed up? Check your phone's notification settings for this app.`, undefined, 10000);
+    } catch (err) {
+      toast(`Test failed: ${err instanceof Error ? err.message : err}`);
+    }
+  }, [toast]);
+
   // The review sheet reads items from the map so ticks made there show up —
   // but a capture made while today's map is still building (or failed to
   // load) has no map to land in, and must still get its review.
@@ -697,6 +708,7 @@ export default function App() {
           onSetFallSpeed={setFallSpeed}
           onSetNowView={setNowView}
           onEnablePush={enablePush}
+          onTestPush={testPush}
           onRebuild={() => organizeNow()}
           onRebuildNoHistory={() => organizeNow({ noHistory: true })}
           onRebuildNoProfile={() => organizeNow({ noProfile: true })}

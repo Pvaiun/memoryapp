@@ -13,7 +13,7 @@ import {
   type PromptSlot,
 } from './brain';
 import { browse, calendar, completeItem, dismissItem, editItem, missItem, rejectItem, reopenItem, search, snoozeItem, uncompleteItem, unsnoozeItem, type ItemEdits } from './items';
-import { runPushScan, saveSubscription } from './push';
+import { morningNudgeStatus, runPushScan, saveSubscription, sendTestPush } from './push';
 import { getItem, getState, getTzOffset, listItems, setState, toItemView } from './db';
 
 const app = new Hono<{ Bindings: Env }>();
@@ -312,6 +312,8 @@ app.post('/api/push/subscribe', async (c) => {
   return c.json({ ok: true });
 });
 
+app.post('/api/push/test', async (c) => c.json(await sendTestPush(c.env)));
+
 // ---------- Diagnostics ----------
 
 app.get('/api/status', async (c) => {
@@ -334,6 +336,7 @@ app.get('/api/status', async (c) => {
     workersAi: !!c.env.AI,
     push: !!(c.env.VAPID_PUBLIC_KEY && c.env.VAPID_PRIVATE_KEY),
     pushSubscriptions: subs?.n ?? 0,
+    morningNudge: await morningNudgeStatus(db),
     captureModel: c.env.CAPTURE_MODEL,
     brainModel: c.env.BRAIN_MODEL,
     mapDay: await getState(db, 'map_day'),

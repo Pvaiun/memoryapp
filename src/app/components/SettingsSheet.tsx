@@ -85,6 +85,7 @@ interface Status {
   llm: boolean;
   push: boolean;
   pushSubscriptions: number;
+  morningNudge?: { started: boolean; lastSentAt: string | null; sent: number };
   captureModel: string;
   brainModel: string;
   mapDay: string | null;
@@ -101,6 +102,7 @@ export default function SettingsSheet({
   onSetFallSpeed,
   onSetNowView,
   onEnablePush,
+  onTestPush,
   onRebuild,
   onRebuildNoHistory,
   onRebuildNoProfile,
@@ -114,6 +116,7 @@ export default function SettingsSheet({
   onSetFallSpeed: (v: number) => void;
   onSetNowView: (v: NowView) => void;
   onEnablePush: () => void;
+  onTestPush: () => void;
   onRebuild: () => void;
   onRebuildNoHistory: () => void;
   onRebuildNoProfile: () => void;
@@ -361,6 +364,16 @@ export default function SettingsSheet({
                       : 'off on this device'}
                 </span>
               </div>
+              {status.morningNudge && (
+                <div className="settings-row">
+                  <span>Morning nudge</span>
+                  <span>
+                    {status.morningNudge.started && status.morningNudge.lastSentAt
+                      ? `${status.morningNudge.sent} sent · last ${new Date(status.morningNudge.lastSentAt).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`
+                      : 'not started yet'}
+                  </span>
+                </div>
+              )}
             </div>
           )}
 
@@ -395,6 +408,12 @@ export default function SettingsSheet({
               Rebuild map now — no profile
               <small>The Brain composes without the user profile — for judging what the profile adds</small>
             </button>
+            {status?.pushSubscriptions ? (
+              <button className="settings-btn" onClick={onTestPush}>
+                Send a test notification
+                <small>Checks alerts get through — doesn't use up a morning message</small>
+              </button>
+            ) : null}
             {!pushOn && (
               <button
                 className="settings-btn"

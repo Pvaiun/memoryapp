@@ -156,6 +156,8 @@ export const api = {
 
   pushPublicKey: () => req<{ publicKey: string | null }>('/api/push/public-key'),
 
+  pushTest: () => req<{ devices: number; delivered: number }>('/api/push/test', { method: 'POST' }),
+
   pushSubscribe: (subscription: PushSubscriptionJSON) =>
     req<{ ok: boolean }>('/api/push/subscribe', {
       method: 'POST',

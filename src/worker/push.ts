@@ -307,6 +307,41 @@ export async function runPushScan(env: Env): Promise<{ sent: number; skipped: nu
   return { sent, skipped };
 }
 
+// A throwaway push to every device, for checking that alerts get through.
+// Deliberately not a quip: it neither spoils nor uses up one of the year's.
+export async function sendTestPush(env: Env): Promise<{ devices: number; delivered: number }> {
+  if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY) return { devices: 0, delivered: 0 };
+  const subs = await env.DB
+    .prepare('SELECT id, endpoint, p256dh, auth FROM push_subscriptions')
+    .all<{ id: string; endpoint: string; p256dh: string; auth: string }>();
+  const vapid: VapidKeys = {
+    publicKey: env.VAPID_PUBLIC_KEY,
+    privateKey: env.VAPID_PRIVATE_KEY,
+    subject: env.VAPID_SUBJECT ?? 'mailto:memory@example.com',
+  };
+  const payload = JSON.stringify({ title: 'Test', body: 'Notifications work. The real one comes at 8am', itemId: '__test__' });
+  let delivered = 0;
+  for (const s of subs.results) {
+    try {
+      const res = await sendPush({ endpoint: s.endpoint, p256dh: s.p256dh, auth: s.auth }, payload, vapid);
+      if (res.gone) await env.DB.prepare('DELETE FROM push_subscriptions WHERE id = ?').bind(s.id).run();
+      else if (res.ok) delivered++;
+    } catch (err) {
+      console.error('test push failed', err);
+    }
+  }
+  return { devices: subs.results.length, delivered };
+}
+
+// For the settings sheet: has the morning run started, and when did the last one go out?
+export async function morningNudgeStatus(db: D1Database): Promise<{ started: boolean; lastSentAt: string | null; sent: number }> {
+  const row = await db
+    .prepare('SELECT COUNT(*) AS n, MAX(sent_at) AS last FROM sent_alerts WHERE item_id = ?')
+    .bind(MORNING_NUDGE_ITEM_ID)
+    .first<{ n: number; last: string | null }>();
+  return { started: (row?.n ?? 0) > 0, lastSentAt: row?.last ?? null, sent: row?.n ?? 0 };
+}
+
 export async function saveSubscription(
   env: Env,
   sub: { endpoint: string; keys: { p256dh: string; auth: string } },
