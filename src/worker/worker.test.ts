@@ -40,7 +40,7 @@ describe('Layer-1 punctual push (§11.4)', () => {
     expect(computeDueAlerts(items, new Date('2026-07-20T15:01:00Z'))).toHaveLength(0);
   });
 
-  it('a morning nudge to check the map fires once at 8am local, every day', () => {
+  it('a morning nudge to check the app fires once at 8am local, every day', () => {
     // Even with nothing on the map — the nudge is about opening the app.
     const nudge = computeDueAlerts([], new Date('2026-07-14T08:02:00Z'));
     expect(nudge).toHaveLength(1);
@@ -1289,8 +1289,8 @@ describe('Morning quips', () => {
   it("the user's own examples aren't the first ones out", () => {
     const start = day('2026-12-17');
     const first = Array.from({ length: 20 }, (_, i) => quipFor(start + i, start).body);
-    expect(first).not.toContain('Yo, my dude, check your map.');
-    expect(first).not.toContain('New map just dropped.');
+    expect(first).not.toContain('Yo, my dude, check your app.');
+    expect(first).not.toContain("New day just dropped. It's in the app");
   });
 
   it('the title is the date', () => {
