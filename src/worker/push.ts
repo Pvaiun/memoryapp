@@ -33,7 +33,7 @@ const DEFAULT_EVENT_LEAD_MINUTES = 45; // "just before" (≈30–60 min)
 const DAY_SWEEP_HOUR = 21; // 9pm user-local
 const DAY_SWEEP_WINDOW_MS = 10 * 60_000;
 
-// Morning nudge: a daily "check your map" push at 8am user-local, so opening
+// Morning nudge: a daily "check the app" push at 8am user-local, so opening
 // the app becomes a habit rather than something remembered. Fires every day
 // regardless of what's on the map — the point is the open, not any one item.
 // Well after the 5am rebuild, so the map it points at is already built. The
